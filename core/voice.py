@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import io
+import json
 import os
 import shutil
 import struct
@@ -36,10 +37,37 @@ def ensure_keepalive_wav(path: Path = KEEPALIVE_WAV_PATH) -> Path:
     return path
 
 
+def is_bluetooth_audio_connected() -> bool:
+    """
+    Returns True if a Bluetooth A2DP speaker is currently connected on Termux.
+    Falls back conservatively to True when `termux-audio-info` is unavailable inside Termux
+    (and False if not running in Termux).
+    """
+    if not shutil.which("termux-media-player"):
+        return False
+    audio_info_bin = shutil.which("termux-audio-info")
+    if not audio_info_bin:
+        return True
+    try:
+        res = subprocess.run(
+            [audio_info_bin],
+            capture_output=True,
+            text=True,
+            timeout=3,
+            check=False,
+        )
+        if res.returncode != 0 or not res.stdout.strip():
+            return True
+        data = json.loads(res.stdout)
+        return bool(data.get("BLUETOOTH_A2DP_IS_ON", False))
+    except Exception:
+        return True
+
+
 async def bluetooth_keepalive_loop(cfg: Optional[dict[str, Any]], stop_event: asyncio.Event) -> None:
     """
     Prevents Zebronics ZEB-COUNTY 6 auto-shutoff during long idle periods.
-    Plays an inaudible pulse via `termux-media-player` when running inside Termux.
+    Plays an inaudible pulse via `termux-media-player` only while Bluetooth A2DP audio is connected.
     """
     config = cfg or load_config()
     interval = int(config.get("voice", {}).get("bluetooth_keepalive_seconds", 240))
@@ -58,6 +86,8 @@ async def bluetooth_keepalive_loop(cfg: Optional[dict[str, Any]], stop_event: as
             await asyncio.wait_for(stop_event.wait(), timeout=interval)
             break
         except asyncio.TimeoutError:
+            if not is_bluetooth_audio_connected():
+                continue
             subprocess.run(
                 [termux_player, "play", str(wav_path)],
                 check=False,

@@ -87,11 +87,53 @@
     }
   }
 
-  function playReplyAudio(b64) {
-    if (!b64 || isMuted) {
+  function speakBrowserFallback(text) {
+    if (!text || isMuted || !("speechSynthesis" in window)) {
       isSpeakingAudio = false;
       setStatus("idle", 'Listening for "Hey T"...');
       resumeSpeechRec();
+      return;
+    }
+
+    isSpeakingAudio = true;
+    pauseSpeechRec();
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      const voices = window.speechSynthesis.getVoices() || [];
+      const femaleVoice =
+        voices.find((v) =>
+          /neerja|female|aria|ava|sonia|samantha|zira|google uk english female/i.test(v.name)
+        ) || voices.find((v) => /^en/i.test(v.lang));
+      if (femaleVoice) utter.voice = femaleVoice;
+      utter.rate = 1.05;
+      utter.onend = () => {
+        isSpeakingAudio = false;
+        setStatus("idle", 'Listening for "Hey T"...');
+        resumeSpeechRec();
+      };
+      utter.onerror = () => {
+        isSpeakingAudio = false;
+        setStatus("idle", 'Listening for "Hey T"...');
+        resumeSpeechRec();
+      };
+      window.speechSynthesis.speak(utter);
+    } catch (_) {
+      isSpeakingAudio = false;
+      setStatus("idle", 'Listening for "Hey T"...');
+      resumeSpeechRec();
+    }
+  }
+
+  function playReplyAudio(b64, fallbackText = "") {
+    if (isMuted) {
+      isSpeakingAudio = false;
+      setStatus("idle", 'Listening for "Hey T"...');
+      resumeSpeechRec();
+      return;
+    }
+    if (!b64) {
+      speakBrowserFallback(fallbackText);
       return;
     }
 
@@ -156,7 +198,7 @@
         .then((msg) => {
           replyEl.textContent = msg.reply || "Done.";
           setStatus("speaking", "T");
-          playReplyAudio(msg.audio || "");
+          playReplyAudio(msg.audio || "", msg.reply || "");
         })
         .catch(() => setStatus("idle", "Connection offline"));
     }
@@ -178,7 +220,7 @@
       } else if (msg.state === "speaking" || msg.state === "reminder") {
         replyEl.textContent = msg.reply || "";
         setStatus("speaking", msg.state === "reminder" ? "Reminder" : "T");
-        playReplyAudio(msg.audio || "");
+        playReplyAudio(msg.audio || "", msg.reply || "");
       }
     };
 
