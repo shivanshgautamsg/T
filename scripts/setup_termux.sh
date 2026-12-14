@@ -4,14 +4,16 @@ set -euo pipefail
 
 echo "[1/6] Updating Termux packages..."
 pkg update -y && pkg upgrade -y
-pkg install -y python git openssh tailscale termux-api tmux
+pkg install -y python git openssh termux-api tmux
+# Prebuilt Termux binary packages to avoid slow Rust/C compilation on ARM
+pkg install -y python-cryptography python-pydantic-core python-yaml || true
 
 echo "[2/6] Ensuring project virtual environment..."
 if [ ! -d ".venv" ]; then
-  python -m venv .venv
+  python -m venv --system-site-packages .venv
 fi
 .venv/bin/pip install --upgrade pip
-.venv/bin/pip install -r requirements.txt
+.venv/bin/pip install -r requirements-termux.txt
 
 echo "[3/6] Creating config.yaml from config.example.yaml if missing..."
 if [ ! -f "config.yaml" ]; then
