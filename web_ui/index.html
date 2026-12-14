@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>T — Smart Hub</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <div class="hud-grid"></div>
+  <main class="shell">
+    <header class="top-bar">
+      <div class="brand">
+        <span class="conn-dot" id="connDot" title="WebSocket Status"></span>
+        <span class="brand-title">T // SMART HUB</span>
+      </div>
+
+      <div class="device-pills">
+        <span class="pill" id="pillTab" data-state="online">Tab A</span>
+        <span class="pill" id="pillPhone" data-state="unconfigured">Phone</span>
+        <span class="pill" id="pillLaptop" data-state="unconfigured">Laptop</span>
+      </div>
+
+      <div class="clock-wrap">
+        <div class="clock" id="clock">--:--</div>
+        <div class="date-str" id="dateStr">---</div>
+      </div>
+    </header>
+
+    <section class="stage">
+      <div class="orb-wrap" id="orbBtn" title="Tap to speak to T">
+        <canvas id="orbCanvas" width="560" height="560"></canvas>
+        <div class="orb-glyph">T</div>
+      </div>
+
+      <div class="caption-box">
+        <div class="status-label" id="statusText">Listening for "Hey T"...</div>
+        <div class="reply-text" id="replyText"></div>
+      </div>
+    </section>
+
+    <footer class="bottom-bar">
+      <form class="cmd-form" id="cmdForm">
+        <input
+          type="text"
+          id="cmdInput"
+          class="cmd-input"
+          placeholder='Ask T anything ("Hey T, WhatsApp Rohan...", "Check laptop disk...")'
+          autocomplete="off"
+        />
+        <button type="submit" class="btn">Send</button>
+      </form>
+      <button type="button" class="btn" id="muteBtn">Voice On</button>
+      <button type="button" class="btn" id="fsBtn">Full</button>
+    </footer>
+  </main>
+
+  <script src="/static/orb.js"></script>
+</body>
+</html>

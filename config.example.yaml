@@ -1,0 +1,33 @@
+assistant_name: T
+wake_phrase: hey t
+llm:
+  provider: gemini          # gemini | groq | openai_compatible
+  gemini_api_key: YOUR_GEMINI_API_KEY
+  gemini_model: gemini-2.5-flash
+  groq_api_key: YOUR_GROQ_API_KEY
+  groq_model: llama-3.3-70b-versatile
+  groq_stt_model: whisper-large-v3-turbo
+  openai_base_url: https://api.groq.com/openai/v1
+  temperature: 0.3
+voice:
+  tts_voice: en-IN-NeerjaNeural   # Female default; alternatives: en-IN-NeerjaExpressiveNeural, en-GB-SoniaNeural, en-US-AriaNeural, en-US-AvaNeural
+  tts_rate: "+5%"
+  tts_pitch: "+0Hz"
+  bluetooth_keepalive_seconds: 240
+devices:
+  phone_tailscale_ip: 100.x.y.1
+  phone_tasker_port: 1821
+  phone_auth_token: ""
+  laptop_tailscale_ip: 100.x.y.2
+  laptop_user: YOUR_LAPTOP_USERNAME
+  laptop_os: windows        # windows | linux | mac
+  laptop_ssh_port: 22
+server:
+  host: 0.0.0.0
+  port: 8000
+memory:
+  db_path: data/t_memory.db
+  working_history_limit: 16
+plugins:
+  enabled: true
+  disabled: []
