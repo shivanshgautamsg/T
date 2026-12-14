@@ -113,7 +113,10 @@ class Brain:
         if is_placeholder(api_key):
             return None
         if self._gemini_client is None:
-            self._gemini_client = genai.Client(api_key=api_key)
+            self._gemini_client = genai.Client(
+                api_key=api_key,
+                http_options=types.HttpOptions(timeout=10_000),
+            )
         return self._gemini_client
 
     def _ask_gemini(self, user_text: str, system_prompt: str) -> str:
@@ -147,7 +150,7 @@ class Brain:
             raise RuntimeError("Groq / OpenAI-compatible API key not configured.")
 
         base_url = str(llm_cfg.get("openai_base_url", "https://api.groq.com/openai/v1")).rstrip("/")
-        model = llm_cfg.get("groq_model", "llama-3.3-70b-versatile")
+        model = llm_cfg.get("groq_model", "openai/gpt-oss-120b")
         temperature = float(llm_cfg.get("temperature", 0.3))
 
         tools = self.all_tools
