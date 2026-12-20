@@ -32,6 +32,9 @@
   let isMuted = false;
   let isSpeaking = false;
   let recognition = null;
+  let isRecActive = false;
+  let micBlocked = false;
+  let heardTimer = null;
   let mediaRecorder = null;
   let wakeLock = null;
   let activeTimers = [];
@@ -176,8 +179,44 @@
     window.speechSynthesis.onvoiceschanged = populateVoiceList;
   }
 
+  function escapeRegex(s) {
+    return String(s || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  function matchWakePhrase(transcript, configuredWake) {
+    const raw = String(transcript || "").trim();
+    const wake = String(configuredWake || "hey t").trim().toLowerCase();
+    if (!raw || !wake) return { matched: false, command: "" };
+
+    const words = wake.split(/\s+/).filter(Boolean);
+    const patterns = [];
+
+    const exactPattern = words.map(escapeRegex).join("[,\\s]+");
+    patterns.push(exactPattern);
+
+    if (words.length >= 2 && /^(hey|ok|okay|hi)$/i.test(words[0])) {
+      const tailWords = words.slice(1);
+      const tailPattern = tailWords.map(escapeRegex).join("[,\\s]+");
+      patterns.push(`(?:hey|ok|okay|hi)[,\\s]+${tailPattern}`);
+      if (tailWords.length === 1 && tailWords[0] === "t") {
+        patterns.push(`(?:hey|ok|okay|hi)[,\\s]+(?:t|tea|tee|ti)`);
+      }
+    } else if (words.length === 1 && words[0] === "t") {
+      patterns.push(`(?:hey|ok|okay|hi)[,\\s]+(?:t|tea|tee|ti)`);
+      patterns.push(`(?:t|tea|tee|ti)`);
+    }
+
+    const combined = new RegExp(`\\b(?:${patterns.join("|")})\\b[,:\\s]*`, "i");
+    const m = raw.match(combined);
+    if (!m || m.index === undefined) return { matched: false, command: "" };
+    return {
+      matched: true,
+      command: raw.slice(m.index + m[0].length).trim(),
+    };
+  }
+
   function pauseSpeechRec() {
-    if (recognition) {
+    if (recognition && isRecActive) {
       try {
         recognition.abort();
       } catch (_) {}
@@ -185,7 +224,14 @@
   }
 
   function resumeSpeechRec() {
-    if (recognition && !isMuted && !isSpeaking && settingsModal.classList.contains("hidden")) {
+    if (
+      recognition &&
+      !micBlocked &&
+      !isRecActive &&
+      !isMuted &&
+      !isSpeaking &&
+      settingsModal.classList.contains("hidden")
+    ) {
       try {
         recognition.start();
       } catch (_) {}
@@ -328,7 +374,7 @@
     speakText(reply);
   }
 
-  // Continuous wake-word listener ("Hey T")
+  // Continuous dynamic wake-word listener
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (SpeechRec) {
     recognition = new SpeechRec();
@@ -336,26 +382,57 @@
     recognition.interimResults = false;
     recognition.lang = "en-IN";
 
+    recognition.onstart = () => {
+      isRecActive = true;
+      micBlocked = false;
+    };
+
+    recognition.onerror = (event) => {
+      const err = event?.error || "";
+      if (err === "not-allowed" || err === "service-not-allowed") {
+        micBlocked = true;
+        isRecActive = false;
+        setStatus("idle", "Mic permission blocked — allow microphone in Chrome");
+      }
+      // Transient errors (no-speech, aborted, network) restart cleanly in onend
+    };
+
     recognition.onresult = (event) => {
       if (isSpeaking || isMuted || !settingsModal.classList.contains("hidden")) return;
       const transcript = event.results[event.results.length - 1][0].transcript.trim();
-      const lower = transcript.toLowerCase();
-      const wakeHit = /^(hey\s+(t|tea|tee)|ok\s+(t|tea|tee)|t[,:\s])/i.test(lower);
-      if (wakeHit || uiState === "listening") {
-        const cleaned = transcript
-          .replace(/^(hey\s+(t|tea|tee)|ok\s+(t|tea|tee)|t)[,:\s]*/i, "")
-          .trim();
-        if (cleaned) {
-          handlePrompt(cleaned);
+      if (!transcript) return;
+
+      const wakeCfg = window.TStore.loadSettings().wakePhrase || "hey t";
+      const { matched, command } = matchWakePhrase(transcript, wakeCfg);
+
+      if (uiState === "listening") {
+        handlePrompt(matched && command ? command : transcript);
+        return;
+      }
+
+      if (matched) {
+        if (heardTimer) {
+          clearTimeout(heardTimer);
+          heardTimer = null;
+        }
+        if (command) {
+          handlePrompt(command);
         } else {
           setStatus("listening", "Listening...");
         }
+      } else {
+        statusEl.textContent = `Heard: "${transcript}"`;
+        if (heardTimer) clearTimeout(heardTimer);
+        heardTimer = setTimeout(() => {
+          if (uiState === "idle") statusEl.textContent = idlePromptText();
+        }, 2500);
       }
     };
 
     recognition.onend = () => {
-      if (!isSpeaking && !isMuted && settingsModal.classList.contains("hidden")) {
-        setTimeout(resumeSpeechRec, 250);
+      isRecActive = false;
+      if (!micBlocked && !isSpeaking && !isMuted && settingsModal.classList.contains("hidden")) {
+        setTimeout(resumeSpeechRec, 450);
       }
     };
 
@@ -500,6 +577,7 @@
     });
     updateOnlineDot();
     refreshDevicePills();
+    if (uiState === "idle") statusEl.textContent = idlePromptText();
     replyEl.textContent = "Settings saved locally on this device.";
     closeSettings();
   });
