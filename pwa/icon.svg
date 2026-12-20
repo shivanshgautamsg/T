@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="50%" r="60%">
+      <stop offset="0%" stop-color="#0f2544" />
+      <stop offset="100%" stop-color="#050810" />
+    </radialGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.45" />
+      <stop offset="65%" stop-color="#38bdf8" stop-opacity="0.1" />
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="108" fill="url(#bg)" />
+  <circle cx="256" cy="256" r="210" fill="url(#glow)" />
+  <circle cx="256" cy="256" r="176" fill="none" stroke="#38bdf8" stroke-width="6" stroke-dasharray="140 44" stroke-opacity="0.55" />
+  <circle cx="256" cy="256" r="144" fill="none" stroke="#38bdf8" stroke-width="10" stroke-dasharray="170 56" stroke-opacity="0.88" />
+  <circle cx="256" cy="256" r="118" fill="none" stroke="#e0f2fe" stroke-width="4" stroke-opacity="0.9" />
+  <text x="256" y="306" text-anchor="middle" font-family="Segoe UI, Roboto, Arial, sans-serif" font-size="148" font-weight="700" fill="#e0f2fe">T</text>
+</svg>

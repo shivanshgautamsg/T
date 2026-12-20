@@ -1,0 +1,19 @@
+{
+  "name": "T — Personal AI Hub",
+  "short_name": "T",
+  "description": "Always-on personal AI smart display with voice, memory, and Tailscale device control.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#050810",
+  "theme_color": "#050810",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

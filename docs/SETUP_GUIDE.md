@@ -1,10 +1,38 @@
 # T — Hardware & Device Setup Guide
 
-This guide sets up **T** on your **Samsung Galaxy Tab A** + **Zebronics ZEB-COUNTY 6** speaker, connected over **Tailscale** to your **Windows/Linux/macOS Laptop** and **Primary Phone**.
+This guide covers both the **Zero-Termux PWA Mode (Recommended)** and the full **Termux Python Server Mode** for running **T** on your **Samsung Galaxy Tab A** + **Zebronics ZEB-COUNTY 6** speaker, connected over **Tailscale** to your **Windows/Linux/macOS Laptop** and **Primary Phone**.
 
 ---
 
-## 1. Galaxy Tab A (24/7 Always-On Hub)
+## 0. Zero-Termux PWA Mode (Recommended — Fastest Setup)
+
+No Termux, no Git commands on the tablet, and no SSH setup required.
+
+1. **Enable GitHub Pages** (one time, on your browser):
+   - Open your GitHub repo (`Settings > Pages`).
+   - Under **Build and deployment -> Source**, select **GitHub Actions**.
+   - Wait ~1 minute for the **Deploy T PWA to GitHub Pages** workflow to turn green.
+2. **Install T on Your Galaxy Tab A**:
+   - Open `https://<your-username>.github.io/T/` in **Chrome** on the Tab A.
+   - Tap the Chrome menu (`⋮`) -> **Add to Home screen** / **Install app**.
+   - Launch **T** from your home screen, tap **Allow** for Microphone, then tap the **⚙** gear icon in the top-right corner.
+   - Paste your **Gemini API Key** (and/or **Groq API Key** for fallback + Whisper STT), pick a female voice, or paste a settings JSON block into **Import JSON**, then tap **Save Settings**.
+3. **Always-On Screen & Speaker Behavior**:
+   - The PWA automatically uses the **Screen Wake Lock API** to keep the Tab A awake like a smart display.
+   - **Bluetooth speaker keep-alive** emits an ultra-quiet 20 Hz pulse every 4 minutes to keep the **Zebronics ZEB-COUNTY 6** awake (completely inaudible on built-in Tab A speakers when disconnected).
+   - If the Zebronics speaker is off, T automatically speaks through the tablet's built-in speakers.
+4. **Optional Laptop Control (Zero SSH)**:
+   - On your Windows laptop, run:
+     ```powershell
+     .\scripts\start_laptop_agent.ps1 -Token "choose-a-secret-token"
+     tailscale serve --bg http://127.0.0.1:8765
+     ```
+   - Paste the `https://<your-laptop>.<tailnet>.ts.net` URL and the same token into **T Settings -> Laptop Agent URL / Token**.
+   - When your laptop is asleep or shut down, T still works standalone on the Tab A and calmly reports that the laptop is offline.
+
+---
+
+## 1. Termux Mode — Galaxy Tab A (Optional Advanced Setup)
 
 1. **Install F-Droid Termux** (do **not** use the outdated Play Store version):
    - Install **Termux** and **Termux:Boot** from F-Droid.

@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#050810" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>T — Smart Hub</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="hud-grid"></div>
+
+  <main class="shell">
+    <header class="top-bar">
+      <div class="brand">
+        <span class="conn-dot" id="connDot" title="Network & Key Status"></span>
+        <span class="brand-title">T // SMART HUB</span>
+      </div>
+
+      <div class="device-pills">
+        <span class="pill" id="pillTab" data-state="online">Tab A</span>
+        <span class="pill" id="pillPhone" data-state="unconfigured">Phone</span>
+        <span class="pill" id="pillLaptop" data-state="unconfigured">Laptop</span>
+      </div>
+
+      <div class="top-right">
+        <div class="clock-wrap">
+          <div class="clock" id="clock">--:--</div>
+          <div class="date-str" id="dateStr">---</div>
+        </div>
+        <button type="button" class="icon-btn" id="settingsBtn" title="Settings" aria-label="Settings">⚙</button>
+      </div>
+    </header>
+
+    <section class="stage">
+      <div class="orb-wrap" id="orbBtn" title="Tap to speak to T">
+        <canvas id="orbCanvas" width="560" height="560"></canvas>
+        <div class="orb-glyph">T</div>
+      </div>
+
+      <div class="timer-strip" id="timerStrip"></div>
+
+      <div class="caption-box">
+        <div class="status-label" id="statusText">Listening for "Hey T"...</div>
+        <div class="reply-text" id="replyText"></div>
+      </div>
+    </section>
+
+    <footer class="bottom-bar">
+      <form class="cmd-form" id="cmdForm">
+        <input
+          type="text"
+          id="cmdInput"
+          class="cmd-input"
+          placeholder='Ask T anything ("Hey T, set a 5 minute timer", "WhatsApp Rohan...")'
+          autocomplete="off"
+        />
+        <button type="submit" class="btn primary">Send</button>
+      </form>
+      <button type="button" class="btn" id="muteBtn">Voice On</button>
+      <button type="button" class="btn" id="fsBtn">Full</button>
+    </footer>
+  </main>
+
+  <!-- Settings Drawer / Modal -->
+  <div class="modal-backdrop hidden" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsHeading">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="settingsHeading">T Settings (Stored Locally on This Device)</h2>
+        <button type="button" class="btn" id="closeSettingsBtn">Close</button>
+      </div>
+
+      <div class="form-grid">
+        <div class="modal-section-title">AI Keys &amp; Routing</div>
+        <div class="field">
+          <label for="cfgProvider">Provider</label>
+          <select id="cfgProvider">
+            <option value="auto">Auto (Gemini -> Groq fallback)</option>
+            <option value="gemini">Gemini Primary</option>
+            <option value="groq">Groq Primary</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="cfgGroqModel">Groq Model</label>
+          <input id="cfgGroqModel" type="text" placeholder="openai/gpt-oss-120b" />
+        </div>
+        <div class="field full">
+          <label for="cfgGeminiKey">Gemini API Key</label>
+          <input id="cfgGeminiKey" type="password" placeholder="AIza..." autocomplete="off" />
+        </div>
+        <div class="field full">
+          <label for="cfgGroqKey">Groq API Key (Fallback + Whisper STT)</label>
+          <input id="cfgGroqKey" type="password" placeholder="gsk_..." autocomplete="off" />
+        </div>
+
+        <div class="modal-section-title">Voice &amp; Speaker</div>
+        <div class="field">
+          <label for="cfgVoice">Female Voice</label>
+          <select id="cfgVoice"></select>
+        </div>
+        <div class="field">
+          <label for="cfgRate">Speaking Speed</label>
+          <input id="cfgRate" type="number" step="0.05" min="0.75" max="1.5" />
+        </div>
+        <div class="field">
+          <label for="cfgWake">Wake Phrase</label>
+          <input id="cfgWake" type="text" placeholder="hey t" />
+        </div>
+        <div class="field" style="justify-content: flex-end;">
+          <label class="checkbox-row">
+            <input id="cfgKeepalive" type="checkbox" />
+            Bluetooth speaker keep-alive
+          </label>
+        </div>
+
+        <div class="modal-section-title">Optional Tailscale Bridges</div>
+        <div class="field">
+          <label for="cfgPhoneUrl">Phone Tasker URL</label>
+          <input id="cfgPhoneUrl" type="text" placeholder="https://phone.tailnet.ts.net/command" />
+        </div>
+        <div class="field">
+          <label for="cfgPhoneToken">Phone Auth Token</label>
+          <input id="cfgPhoneToken" type="password" placeholder="Optional Bearer token" />
+        </div>
+        <div class="field">
+          <label for="cfgLaptopUrl">Laptop Agent URL</label>
+          <input id="cfgLaptopUrl" type="text" placeholder="https://shivansh.tailnet.ts.net" />
+        </div>
+        <div class="field">
+          <label for="cfgLaptopToken">Laptop Auth Token</label>
+          <input id="cfgLaptopToken" type="password" placeholder="Optional Bearer token" />
+        </div>
+
+        <div class="modal-section-title">Quick JSON Import / Export</div>
+        <div class="field full">
+          <textarea id="cfgJsonBox" placeholder='Paste JSON settings here, or click "Export JSON" to copy.'></textarea>
+          <span class="hint">Keys are saved only inside Chrome localStorage on this device and never sent anywhere except Gemini/Groq.</span>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn" id="testVoiceBtn">Test Voice</button>
+        <button type="button" class="btn" id="exportJsonBtn">Export JSON</button>
+        <button type="button" class="btn" id="importJsonBtn">Import JSON</button>
+        <button type="button" class="btn danger" id="clearHistoryBtn">Clear Chat</button>
+        <button type="button" class="btn primary" id="saveSettingsBtn">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./orb.js"></script>
+  <script src="./tools.js"></script>
+  <script src="./brain.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

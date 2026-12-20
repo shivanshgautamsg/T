@@ -27,7 +27,17 @@
 
 ---
 
-## Quick Start (Local Testing or Galaxy Tab A)
+## Quick Start
+
+### Option A: Zero-Termux PWA Mode on Galaxy Tab A (Recommended)
+Run **T** directly inside Chrome on your tablet with **no Termux, no Git, and no SSH required**:
+1. Enable **GitHub Pages** on your repo: **Settings -> Pages -> Source: GitHub Actions** (auto-deployed from `.github/workflows/pages.yml`).
+2. On your Galaxy Tab A in **Chrome**, open `https://<your-username>.github.io/T/` and tap **Install / Add to Home screen**.
+3. Tap the **⚙** gear icon inside **T**, paste your Gemini/Groq API key (or import JSON), tap **Save**, allow Microphone, and say **"Hey T"**.
+4. *(Optional Laptop Control)* Run `.\scripts\start_laptop_agent.ps1` + `tailscale serve --bg http://127.0.0.1:8765` on your laptop and paste the `https://...ts.net` URL into **T Settings -> Laptop Agent URL**.
+5. *(Local Preview)* When `main.py` is running locally, the PWA is also mounted at `http://localhost:8000/pwa/`.
+
+### Option B: Python Server Mode (Local Laptop or Termux)
 
 ### 1. Create Virtual Environment & Install Dependencies
 ```bash

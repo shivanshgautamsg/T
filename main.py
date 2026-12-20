@@ -20,6 +20,7 @@ from skills.laptop_bridge import is_laptop_awake
 from skills.phone_bridge import is_phone_reachable
 
 WEB_UI_DIR = BASE_DIR / "web_ui"
+PWA_DIR = BASE_DIR / "pwa"
 
 
 class ChatRequest(BaseModel):
@@ -88,6 +89,8 @@ def create_app(cfg: dict[str, Any] | None = None, memory: MemoryStore | None = N
 
     if WEB_UI_DIR.exists():
         application.mount("/static", StaticFiles(directory=str(WEB_UI_DIR)), name="static")
+    if PWA_DIR.exists():
+        application.mount("/pwa", StaticFiles(directory=str(PWA_DIR), html=True), name="pwa")
 
     @application.get("/", response_class=HTMLResponse)
     async def index() -> HTMLResponse:
