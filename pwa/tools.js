@@ -143,12 +143,25 @@
   // Standard JSON Schema tool declarations shared by Gemini & Groq
   const TOOL_SCHEMAS = [
     {
+      name: "open_app",
+      description: "Opens any installed Android app directly on the tablet (e.g. Spotify, YouTube, YouTube Music, Instagram, WhatsApp, Gmail, Maps, Netflix, Telegram, Discord, Clock, Settings, Calendar, or any package name).",
+      parameters: {
+        type: "object",
+        properties: {
+          app_name: { type: "string", description: "App name (e.g. 'spotify', 'youtube', 'settings') or Android package name." },
+          query: { type: "string", description: "Optional search query inside the app." },
+        },
+        required: ["app_name"],
+      },
+    },
+    {
       name: "play_media",
-      description: "Plays any song, artist, playlist, or video by opening YouTube Music search on the tablet.",
+      description: "Plays any song, artist, playlist, or video by launching the native Spotify, YouTube Music, or YouTube app on the tablet.",
       parameters: {
         type: "object",
         properties: {
           query: { type: "string", description: "Song, artist, or playlist name to play." },
+          service: { type: "string", description: "Optional: 'spotify', 'youtube_music', or 'youtube' (defaults to 'youtube_music')." },
         },
         required: ["query"],
       },
@@ -355,16 +368,113 @@
     }
   }
 
+  function isAndroid() {
+    return /Android/i.test(navigator.userAgent || "");
+  }
+
+  function launchAndroidIntent(intentUrl, webFallback) {
+    if (isAndroid()) {
+      window.location.href = intentUrl;
+    } else if (webFallback) {
+      window.open(webFallback, "_blank", "noopener");
+    }
+  }
+
+  const APP_INTENTS = {
+    spotify: { pkg: "com.spotify.music", web: "https://open.spotify.com" },
+    "youtube music": { pkg: "com.google.android.apps.youtube.music", web: "https://music.youtube.com" },
+    "yt music": { pkg: "com.google.android.apps.youtube.music", web: "https://music.youtube.com" },
+    youtube: { pkg: "com.google.android.youtube", web: "https://www.youtube.com" },
+    whatsapp: { pkg: "com.whatsapp", web: "https://web.whatsapp.com" },
+    instagram: { pkg: "com.instagram.android", web: "https://www.instagram.com" },
+    gmail: { pkg: "com.google.android.gm", web: "https://mail.google.com" },
+    maps: { pkg: "com.google.android.apps.maps", web: "https://maps.google.com" },
+    "google maps": { pkg: "com.google.android.apps.maps", web: "https://maps.google.com" },
+    netflix: { pkg: "com.netflix.mediaclient", web: "https://www.netflix.com" },
+    telegram: { pkg: "org.telegram.messenger", web: "https://web.telegram.org" },
+    discord: { pkg: "com.discord", web: "https://discord.com/app" },
+    calendar: { pkg: "com.google.android.calendar", web: "https://calendar.google.com" },
+  };
+
+  function buildMediaIntent(query, service) {
+    const q = String(query || "").trim();
+    const encQ = encodeURIComponent(q);
+    const svc = String(service || "youtube_music").toLowerCase().trim().replace(/\s+/g, "_");
+    if (svc === "spotify") {
+      const web = `https://open.spotify.com/search/${encQ}`;
+      const intent = `intent://search/${encQ}#Intent;scheme=spotify;package=com.spotify.music;S.browser_fallback_url=${encodeURIComponent(web)};end`;
+      return { intent, web, label: "Spotify" };
+    }
+    if (svc === "youtube") {
+      const web = `https://www.youtube.com/results?search_query=${encQ}`;
+      const intent = `intent://www.youtube.com/results?search_query=${encQ}#Intent;scheme=https;package=com.google.android.youtube;S.browser_fallback_url=${encodeURIComponent(web)};end`;
+      return { intent, web, label: "YouTube" };
+    }
+    const web = `https://music.youtube.com/search?q=${encQ}`;
+    const intent = `intent://music.youtube.com/search?q=${encQ}#Intent;scheme=https;package=com.google.android.apps.youtube.music;S.browser_fallback_url=${encodeURIComponent(web)};end`;
+    return { intent, web, label: "YouTube Music" };
+  }
+
   async function executeTool(name, args = {}, hooks = {}) {
     const cfg = Store.loadSettings();
 
     switch (name) {
+      case "open_app": {
+        const rawApp = String(args.app_name || "").trim();
+        const lower = rawApp.toLowerCase();
+        const q = String(args.query || "").trim();
+        if (!rawApp) return "Please tell me which app to open.";
+
+        if (lower === "settings") {
+          if (isAndroid()) {
+            launchAndroidIntent("intent:#Intent;action=android.settings.SETTINGS;end", "");
+            return "Opening Settings.";
+          }
+          return "Opening device Settings is only supported on Android.";
+        }
+
+        if (lower === "clock" || lower === "alarm") {
+          if (isAndroid()) {
+            launchAndroidIntent("intent:#Intent;action=android.intent.action.SHOW_ALARMS;end", "");
+            return "Opening Clock.";
+          }
+          return "Opening Clock is only supported on Android.";
+        }
+
+        if (q && (lower === "spotify" || lower === "youtube" || lower === "youtube music" || lower === "yt music")) {
+          const media = buildMediaIntent(q, lower === "yt music" ? "youtube_music" : lower);
+          launchAndroidIntent(media.intent, media.web);
+          return `Opening ${q} in ${media.label}.`;
+        }
+
+        const known = APP_INTENTS[lower];
+        if (known) {
+          const fallback = encodeURIComponent(known.web);
+          const intentUrl =
+            lower === "spotify"
+              ? `intent://open#Intent;scheme=spotify;package=${known.pkg};S.browser_fallback_url=${fallback};end`
+              : `intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=${known.pkg};S.browser_fallback_url=${fallback};end`;
+          launchAndroidIntent(intentUrl, known.web);
+          return `Opening ${rawApp}.`;
+        }
+
+        if (/^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/i.test(rawApp)) {
+          const intentUrl = `intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=${rawApp};end`;
+          launchAndroidIntent(intentUrl, "");
+          return `Opening ${rawApp}.`;
+        }
+
+        const playFallback = `https://play.google.com/store/search?q=${encodeURIComponent(rawApp)}&c=apps`;
+        launchAndroidIntent(playFallback, playFallback);
+        return `Searching for ${rawApp} on your tablet.`;
+      }
+
       case "play_media": {
         const q = String(args.query || "").trim();
         if (!q) return "Please tell me what song or video to play.";
-        const url = `https://music.youtube.com/search?q=${encodeURIComponent(q)}`;
-        window.open(url, "_blank", "noopener");
-        return `Opening ${q} on YouTube Music.`;
+        const media = buildMediaIntent(q, args.service);
+        launchAndroidIntent(media.intent, media.web);
+        return `Opening ${q} in ${media.label}.`;
       }
 
       case "open_url": {
